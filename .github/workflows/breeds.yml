@@ -1,0 +1,41 @@
+name: Horse breed pipeline
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  cpu:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      OMP_NUM_THREADS: '2'
+      OPENBLAS_NUM_THREADS: '1'
+      MKL_NUM_THREADS: '2'
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: requirements-breeds.txt
+      - run: python -m pip install torch==2.6.0 torchvision==0.21.0 --index-url https://download.pytorch.org/whl/cpu
+      - run: python -m pip install -r requirements-breeds.txt pytest
+      - run: python tools/horsebreed_prepare.py prepare --output artifacts/horse-clean
+      - run: python tools/horsebreed_prepare.py audit --dataset artifacts/horse-clean --strict
+      - run: python -m pytest -q tests
+      - name: Refit the five-epoch baseline
+        if: github.event_name == 'workflow_dispatch'
+        run: |
+          python classify/train.py --model yolov5s-cls.pt --data artifacts/horse-clean --breed-source data/raw_images --epochs 5 --img 224 --batch-size 16 --device cpu --workers 0 --project artifacts --name grouped
+          python evaluate_breeds.py --data artifacts/horse-clean --weights artifacts/grouped/weights/best.pt --split test --output artifacts/test.json
+      - uses: actions/upload-artifact@v4
+        if: github.event_name == 'workflow_dispatch'
+        with:
+          name: grouped-classifier
+          path: |
+            artifacts/grouped/weights/best.pt
+            artifacts/grouped/results.csv
+            artifacts/test.json

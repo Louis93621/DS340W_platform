@@ -36,7 +36,7 @@ ROOT = Path(os.path.relpath(ROOT, Path.cwd()))  # relative
 
 from models.common import DetectMultiBackend
 from utils.dataloaders import create_classification_dataloader
-from utils.general import (LOGGER, TQDM_BAR_FORMAT, Profile, check_img_size, check_requirements, colorstr,
+from utils.general import (LOGGER, TQDM_BAR_FORMAT, Profile, check_img_size, colorstr,
                            increment_path, print_args)
 from utils.torch_utils import select_device, smart_inference_mode
 
@@ -59,6 +59,7 @@ def run(
     dataloader=None,
     criterion=None,
     pbar=None,
+    split="val",
 ):
     # Initialize/load model and set device
     training = model is not None
@@ -88,13 +89,15 @@ def run(
 
         # Dataloader
         data = Path(data)
-        test_dir = data / 'test' if (data / 'test').exists() else data / 'val'  # data/test or data/val
-        dataloader = create_classification_dataloader(path=test_dir,
+        if split not in {'val', 'test'}:
+            raise ValueError('Choose either val or test')
+        eval_dir = data / split
+        dataloader = create_classification_dataloader(path=eval_dir,
                                                       imgsz=imgsz,
                                                       batch_size=batch_size,
                                                       augment=False,
                                                       rank=-1,
-                                                      workers=workers)
+                                                      workers=workers, shuffle=False)
 
     model.eval()
     pred, targets, loss, dt = [], [], 0, (Profile(), Profile(), Profile())
@@ -102,7 +105,7 @@ def run(
     action = 'validating' if dataloader.dataset.root.stem == 'val' else 'testing'
     desc = f"{pbar.desc[:-36]}{action:>36}" if pbar else f"{action}"
     bar = tqdm(dataloader, desc, n, not training, bar_format=TQDM_BAR_FORMAT, position=0)
-    with torch.cuda.amp.autocast(enabled=device.type != 'cpu'):
+    with torch.amp.autocast('cuda', enabled=device.type == 'cuda'):
         for images, labels in bar:
             with dt[0]:
                 images, labels = images.to(device, non_blocking=True), labels.to(device)
@@ -114,10 +117,10 @@ def run(
                 pred.append(y.argsort(1, descending=True)[:, :5])
                 targets.append(labels)
                 if criterion:
-                    loss += criterion(y, labels)
+                    loss += criterion(y, labels) * len(labels)
 
-    loss /= n
     pred, targets = torch.cat(pred), torch.cat(targets)
+    loss /= len(targets)
     correct = (targets[:, None] == pred).float()
     acc = torch.stack((correct[:, 0], correct.max(1).values), dim=1)  # (top1, top5) accuracy
     top1, top5 = acc.mean(0).tolist()
@@ -144,6 +147,7 @@ def run(
 def parse_opt():
     parser = argparse.ArgumentParser()
     parser.add_argument('--data', type=str, default=ROOT / '../datasets/mnist', help='dataset path')
+    parser.add_argument('--split', choices=('val','test'), default='val')
     parser.add_argument('--weights', nargs='+', type=str, default=ROOT / 'yolov5s-cls.pt', help='model.pt path(s)')
     parser.add_argument('--batch-size', type=int, default=128, help='batch size')
     parser.add_argument('--imgsz', '--img', '--img-size', type=int, default=224, help='inference size (pixels)')
@@ -161,7 +165,6 @@ def parse_opt():
 
 
 def main(opt):
-    check_requirements(exclude=('tensorboard', 'thop'))
     run(**vars(opt))
 
 

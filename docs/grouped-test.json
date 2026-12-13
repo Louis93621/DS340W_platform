@@ -1,0 +1,223 @@
+{
+  "n": 72,
+  "correct": 58,
+  "top1": 0.8055555555555556,
+  "top3": 0.9861111111111112,
+  "macro_f1": 0.8047025989883133,
+  "classes": [
+    "Akhal-Teke",
+    "Appaloosa",
+    "Arabian",
+    "Friesian",
+    "Orlov-Trotter",
+    "Percheron",
+    "Vladimir-Heavy-Draft"
+  ],
+  "per_class": {
+    "Akhal-Teke": {
+      "support": 13,
+      "correct": 10,
+      "precision": 0.6666666666666666,
+      "recall": 0.7692307692307693,
+      "f1": 0.7142857142857143
+    },
+    "Appaloosa": {
+      "support": 11,
+      "correct": 11,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0
+    },
+    "Arabian": {
+      "support": 13,
+      "correct": 11,
+      "precision": 0.9166666666666666,
+      "recall": 0.8461538461538461,
+      "f1": 0.88
+    },
+    "Friesian": {
+      "support": 12,
+      "correct": 12,
+      "precision": 0.8571428571428571,
+      "recall": 1.0,
+      "f1": 0.9230769230769231
+    },
+    "Orlov-Trotter": {
+      "support": 12,
+      "correct": 7,
+      "precision": 0.5384615384615384,
+      "recall": 0.5833333333333334,
+      "f1": 0.56
+    },
+    "Percheron": {
+      "support": 6,
+      "correct": 3,
+      "precision": 1.0,
+      "recall": 0.5,
+      "f1": 0.6666666666666666
+    },
+    "Vladimir-Heavy-Draft": {
+      "support": 5,
+      "correct": 4,
+      "precision": 1.0,
+      "recall": 0.8,
+      "f1": 0.8888888888888888
+    }
+  },
+  "confusion_matrix": [
+    [
+      10,
+      0,
+      0,
+      0,
+      3,
+      0,
+      0
+    ],
+    [
+      0,
+      11,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    [
+      1,
+      0,
+      11,
+      1,
+      0,
+      0,
+      0
+    ],
+    [
+      0,
+      0,
+      0,
+      12,
+      0,
+      0,
+      0
+    ],
+    [
+      4,
+      0,
+      1,
+      0,
+      7,
+      0,
+      0
+    ],
+    [
+      0,
+      0,
+      0,
+      0,
+      3,
+      3,
+      0
+    ],
+    [
+      0,
+      0,
+      0,
+      1,
+      0,
+      0,
+      4
+    ]
+  ],
+  "split": "test",
+  "split_sha256": "3e79cc91d0204bf6c67d520730859d0ff6b5fa330ab66cbc49e75a28158e1d0a",
+  "weights_sha256": "00b506c951701290cd2ff4f264bbb404482752aeea0acc662c2b99ccda9c65c9",
+  "torch_version": "2.6.0+cpu",
+  "device": "cpu",
+  "errors": [
+    {
+      "image": "01_029.png",
+      "expected": "Akhal-Teke",
+      "predicted": "Orlov-Trotter",
+      "score": 0.575165867805481
+    },
+    {
+      "image": "01_070.png",
+      "expected": "Akhal-Teke",
+      "predicted": "Orlov-Trotter",
+      "score": 0.41219964623451233
+    },
+    {
+      "image": "01_120.png",
+      "expected": "Akhal-Teke",
+      "predicted": "Orlov-Trotter",
+      "score": 0.6134468913078308
+    },
+    {
+      "image": "06_046.png",
+      "expected": "Arabian",
+      "predicted": "Friesian",
+      "score": 0.7169353365898132
+    },
+    {
+      "image": "06_086.png",
+      "expected": "Arabian",
+      "predicted": "Akhal-Teke",
+      "score": 0.5120150446891785
+    },
+    {
+      "image": "03_032.png",
+      "expected": "Orlov-Trotter",
+      "predicted": "Akhal-Teke",
+      "score": 0.21057254076004028
+    },
+    {
+      "image": "03_053.png",
+      "expected": "Orlov-Trotter",
+      "predicted": "Akhal-Teke",
+      "score": 0.46826156973838806
+    },
+    {
+      "image": "03_074.png",
+      "expected": "Orlov-Trotter",
+      "predicted": "Akhal-Teke",
+      "score": 0.8031173944473267
+    },
+    {
+      "image": "03_101.png",
+      "expected": "Orlov-Trotter",
+      "predicted": "Arabian",
+      "score": 0.4578358829021454
+    },
+    {
+      "image": "03_103.png",
+      "expected": "Orlov-Trotter",
+      "predicted": "Akhal-Teke",
+      "score": 0.4242027699947357
+    },
+    {
+      "image": "05_007.png",
+      "expected": "Percheron",
+      "predicted": "Orlov-Trotter",
+      "score": 0.3169972896575928
+    },
+    {
+      "image": "05_009.png",
+      "expected": "Percheron",
+      "predicted": "Orlov-Trotter",
+      "score": 0.579107403755188
+    },
+    {
+      "image": "05_017.png",
+      "expected": "Percheron",
+      "predicted": "Orlov-Trotter",
+      "score": 0.6045978665351868
+    },
+    {
+      "image": "04_026.png",
+      "expected": "Vladimir-Heavy-Draft",
+      "predicted": "Friesian",
+      "score": 0.49223917722702026
+    }
+  ]
+}

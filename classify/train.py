@@ -27,7 +27,7 @@ import torch.distributed as dist
 import torch.hub as hub
 import torch.optim.lr_scheduler as lr_scheduler
 import torchvision
-from torch.cuda import amp
+from torch import amp
 from tqdm import tqdm
 
 FILE = Path(__file__).resolve()
@@ -40,8 +40,8 @@ from classify import val as validate
 from models.experimental import attempt_load
 from models.yolo import ClassificationModel, DetectionModel
 from utils.dataloaders import create_classification_dataloader
-from utils.general import (DATASETS_DIR, LOGGER, TQDM_BAR_FORMAT, WorkingDirectory, check_git_info, check_git_status,
-                           check_requirements, colorstr, download, increment_path, init_seeds, print_args, yaml_save)
+from utils.general import (DATASETS_DIR, LOGGER, TQDM_BAR_FORMAT, WorkingDirectory, check_git_info,
+                           colorstr, download, increment_path, init_seeds, print_args, yaml_save)
 from utils.loggers import GenericLogger
 from utils.plots import imshow_cls
 from utils.torch_utils import (ModelEMA, model_info, reshape_classifier_output, select_device, smart_DDP,
@@ -51,6 +51,13 @@ LOCAL_RANK = int(os.getenv('LOCAL_RANK', -1))  # https://pytorch.org/docs/stable
 RANK = int(os.getenv('RANK', -1))
 WORLD_SIZE = int(os.getenv('WORLD_SIZE', 1))
 GIT_INFO = check_git_info()
+
+
+def validation_directory(data_dir):
+    val_dir = data_dir / "val"
+    if not val_dir.is_dir():
+        raise FileNotFoundError(f"Missing validation split: {val_dir}. Keep test for final evaluation.")
+    return val_dir
 
 
 def train(opt, device):
@@ -85,6 +92,15 @@ def train(opt, device):
             s = f"Dataset download success ✅ ({time.time() - t:.1f}s), saved to {colorstr('bold', data_dir)}\n"
             LOGGER.info(s)
 
+    # Bind breed checkpoints to actual split contents, independent of folder names.
+    split_sha256 = None
+    if opt.breed_source:
+        from tools.horsebreed_prepare import audit
+        inventory = audit(Path(opt.breed_source), data_dir)
+        if inventory["group_overlaps"]:
+            raise ValueError("Reviewed groups overlap. Rebuild the breed split before training.")
+        split_sha256 = inventory["split_sha256"]
+
     # Dataloaders
     nc = len([x for x in (data_dir / 'train').glob('*') if x.is_dir()])  # number of classes
     trainloader = create_classification_dataloader(path=data_dir / 'train',
@@ -95,15 +111,17 @@ def train(opt, device):
                                                    rank=LOCAL_RANK,
                                                    workers=nw)
 
-    test_dir = data_dir / 'test' if (data_dir / 'test').exists() else data_dir / 'val'  # data/test or data/val
+    val_dir = validation_directory(data_dir)
     if RANK in {-1, 0}:
-        testloader = create_classification_dataloader(path=test_dir,
+        valloader = create_classification_dataloader(path=val_dir,
                                                       imgsz=imgsz,
                                                       batch_size=bs // WORLD_SIZE * 2,
                                                       augment=False,
                                                       cache=opt.cache,
                                                       rank=-1,
-                                                      workers=nw)
+                                                      workers=nw, shuffle=False)
+        if trainloader.dataset.class_to_idx != valloader.dataset.class_to_idx:
+            raise ValueError("Train and validation class folders do not match.")
 
     # Model
     with torch_distributed_zero_first(LOCAL_RANK), WorkingDirectory(ROOT):
@@ -130,7 +148,7 @@ def train(opt, device):
     # Info
     if RANK in {-1, 0}:
         model.names = trainloader.dataset.classes  # attach class names
-        model.transforms = testloader.dataset.torch_transforms  # attach inference transforms
+        model.transforms = valloader.dataset.torch_transforms  # attach inference transforms
         model_info(model)
         if opt.verbose:
             LOGGER.info(model)
@@ -161,9 +179,9 @@ def train(opt, device):
     t0 = time.time()
     criterion = smartCrossEntropyLoss(label_smoothing=opt.label_smoothing)  # loss function
     best_fitness = 0.0
-    scaler = amp.GradScaler(enabled=cuda)
-    val = test_dir.stem  # 'val' or 'test'
-    LOGGER.info(f'Image sizes {imgsz} train, {imgsz} test\n'
+    scaler = amp.GradScaler("cuda", enabled=cuda)
+    val = 'val'
+    LOGGER.info(f'Image sizes {imgsz} train, {imgsz} validation\n'
                 f'Using {nw * WORLD_SIZE} dataloader workers\n'
                 f"Logging results to {colorstr('bold', save_dir)}\n"
                 f'Starting {opt.model} training on {data} dataset with {nc} classes for {epochs} epochs...\n\n'
@@ -180,7 +198,7 @@ def train(opt, device):
             images, labels = images.to(device, non_blocking=True), labels.to(device)
 
             # Forward
-            with amp.autocast(enabled=cuda):  # stability issues when enabled
+            with amp.autocast("cuda", enabled=cuda):  # stability issues when enabled
                 loss = criterion(model(images), labels)
 
             # Backward
@@ -201,12 +219,12 @@ def train(opt, device):
                 mem = '%.3gG' % (torch.cuda.memory_reserved() / 1E9 if torch.cuda.is_available() else 0)  # (GB)
                 pbar.desc = f"{f'{epoch + 1}/{epochs}':>10}{mem:>10}{tloss:>12.3g}" + ' ' * 36
 
-                # Test
+                # Validate
                 if i == len(pbar) - 1:  # last batch
                     top1, top5, vloss = validate.run(model=ema.ema,
-                                                     dataloader=testloader,
+                                                     dataloader=valloader,
                                                      criterion=criterion,
-                                                     pbar=pbar)  # test accuracy, loss
+                                                     pbar=pbar)  # validation accuracy, loss
                     fitness = top1  # define fitness as top1 accuracy
 
         # Scheduler
@@ -232,6 +250,7 @@ def train(opt, device):
             if (not opt.nosave) or final_epoch:
                 ckpt = {
                     'epoch': epoch,
+                    'split_sha256': split_sha256,
                     'best_fitness': best_fitness,
                     'model': deepcopy(ema.ema).half(),  # deepcopy(de_parallel(model)).half(),
                     'ema': None,  # deepcopy(ema.ema).half(),
@@ -258,18 +277,19 @@ def train(opt, device):
                     f"\nVisualize:       https://netron.app\n")
 
         # Plot examples
-        images, labels = (x[:25] for x in next(iter(testloader)))  # first 25 images and labels
+        images, labels = (x[:25] for x in next(iter(valloader)))  # first 25 images and labels
         pred = torch.max(ema.ema(images.to(device)), 1)[1]
-        file = imshow_cls(images, labels, pred, model.names, verbose=False, f=save_dir / 'test_images.jpg')
+        file = imshow_cls(images, labels, pred, model.names, verbose=False, f=save_dir / 'val_images.jpg')
 
         # Log results
         meta = {"epochs": epochs, "top1_acc": best_fitness, "date": datetime.now().isoformat()}
-        logger.log_images(file, name='Test Examples (true-predicted)', epoch=epoch)
+        logger.log_images(file, name='Validation Examples (true-predicted)', epoch=epoch)
         logger.log_model(best, epochs, metadata=meta)
 
 
 def parse_opt(known=False):
     parser = argparse.ArgumentParser()
+    parser.add_argument('--breed-source', help='Audit breed split and bind its fingerprint to each checkpoint')
     parser.add_argument('--model', type=str, default='yolov5s-cls.pt', help='initial weights path')
     parser.add_argument('--data', type=str, default='imagenette160', help='cifar10, cifar100, mnist, imagenet, ...')
     parser.add_argument('--epochs', type=int, default=10, help='total training epochs')
@@ -299,8 +319,6 @@ def main(opt):
     # Checks
     if RANK in {-1, 0}:
         print_args(vars(opt))
-        check_git_status()
-        check_requirements()
 
     # DDP mode
     device = select_device(opt.device, batch_size=opt.batch_size)
