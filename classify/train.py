@@ -107,6 +107,7 @@ def train(opt, device):
                                                    imgsz=imgsz,
                                                    batch_size=bs // WORLD_SIZE,
                                                    augment=True,
+                                                   breed_augment=opt.breed_augment,
                                                    cache=opt.cache,
                                                    rank=LOCAL_RANK,
                                                    workers=nw)
@@ -289,6 +290,8 @@ def train(opt, device):
 
 def parse_opt(known=False):
     parser = argparse.ArgumentParser()
+    parser.add_argument('--breed-augment', action='store_true',
+                        help='Use mild torchvision crops, flips and color jitter on training images only')
     parser.add_argument('--breed-source', help='Audit breed split and bind its fingerprint to each checkpoint')
     parser.add_argument('--model', type=str, default='yolov5s-cls.pt', help='initial weights path')
     parser.add_argument('--data', type=str, default='imagenette160', help='cifar10, cifar100, mnist, imagenet, ...')

@@ -1,0 +1,358 @@
+{
+  "model": {
+    "detector": "yolov9-c-converted.pt",
+    "classifier": "horse-breeds-v2.pt",
+    "detector_sha256": "39b6b490b1e4034b4fefdcdac81380155e0a30ba6c938a9751e2c351f81a517f",
+    "classifier_sha256": "92d1c5b36ab19818ad9a1ac6171c9c0890fdb3c0340b7a1b30237bac4586c05c",
+    "split_sha256": "3e79cc91d0204bf6c67d520730859d0ff6b5fa330ab66cbc49e75a28158e1d0a",
+    "size": 640,
+    "runtime": "pytorch"
+  },
+  "samples": [
+    {
+      "source": "horses.jpg",
+      "width": 773,
+      "height": 512,
+      "sha256": "c8f0a677a1356569e2ce71d2fa88c1030c0ae57ecf5e14170e02d9a86a20dcb4",
+      "confidence": 0.25,
+      "iou": 0.45,
+      "abstain": 0.0,
+      "horses": [
+        {
+          "box_xyxy": [
+            0,
+            188,
+            317,
+            411
+          ],
+          "detection_score": 0.9461707472801208,
+          "top3": [
+            {
+              "breed": "Orlov-Trotter",
+              "score": 0.5014033317565918
+            },
+            {
+              "breed": "Percheron",
+              "score": 0.2761966586112976
+            },
+            {
+              "breed": "Vladimir-Heavy-Draft",
+              "score": 0.09378606826066971
+            }
+          ],
+          "breed": "Orlov-Trotter"
+        },
+        {
+          "box_xyxy": [
+            434,
+            212,
+            596,
+            348
+          ],
+          "detection_score": 0.9350461959838867,
+          "top3": [
+            {
+              "breed": "Percheron",
+              "score": 0.7034792900085449
+            },
+            {
+              "breed": "Orlov-Trotter",
+              "score": 0.22720478475093842
+            },
+            {
+              "breed": "Friesian",
+              "score": 0.024917438626289368
+            }
+          ],
+          "breed": "Percheron"
+        },
+        {
+          "box_xyxy": [
+            227,
+            195,
+            419,
+            364
+          ],
+          "detection_score": 0.9003598093986511,
+          "top3": [
+            {
+              "breed": "Percheron",
+              "score": 0.6526617407798767
+            },
+            {
+              "breed": "Arabian",
+              "score": 0.12025154381990433
+            },
+            {
+              "breed": "Vladimir-Heavy-Draft",
+              "score": 0.11220749467611313
+            }
+          ],
+          "breed": "Percheron"
+        },
+        {
+          "box_xyxy": [
+            0,
+            187,
+            154,
+            350
+          ],
+          "detection_score": 0.6030150055885315,
+          "top3": [
+            {
+              "breed": "Percheron",
+              "score": 0.6587092876434326
+            },
+            {
+              "breed": "Orlov-Trotter",
+              "score": 0.10268249362707138
+            },
+            {
+              "breed": "Vladimir-Heavy-Draft",
+              "score": 0.08984281122684479
+            }
+          ],
+          "breed": "Percheron"
+        },
+        {
+          "box_xyxy": [
+            334,
+            209,
+            460,
+            325
+          ],
+          "detection_score": 0.3605075776576996,
+          "top3": [
+            {
+              "breed": "Percheron",
+              "score": 0.3221985101699829
+            },
+            {
+              "breed": "Friesian",
+              "score": 0.24923355877399445
+            },
+            {
+              "breed": "Orlov-Trotter",
+              "score": 0.14700746536254883
+            }
+          ],
+          "breed": "Percheron"
+        }
+      ]
+    },
+    {
+      "source": "test_horse1.png",
+      "width": 256,
+      "height": 256,
+      "sha256": "fe953f185882978ceaf92571a8fa734b237e92a32fff70db6a6bd295124ab629",
+      "confidence": 0.25,
+      "iou": 0.45,
+      "abstain": 0.0,
+      "horses": [
+        {
+          "box_xyxy": [
+            11,
+            30,
+            218,
+            248
+          ],
+          "detection_score": 0.9677647352218628,
+          "top3": [
+            {
+              "breed": "Akhal-Teke",
+              "score": 0.9329886436462402
+            },
+            {
+              "breed": "Friesian",
+              "score": 0.02334681898355484
+            },
+            {
+              "breed": "Arabian",
+              "score": 0.021465588361024857
+            }
+          ],
+          "breed": "Akhal-Teke"
+        }
+      ]
+    },
+    {
+      "source": "combined_7_horses.png",
+      "width": 1696,
+      "height": 256,
+      "sha256": "edef7788cdddcc585838ca6fa8a9949231565c355b9bcb52ad8e43a534648db0",
+      "confidence": 0.25,
+      "iou": 0.45,
+      "abstain": 0.0,
+      "horses": [
+        {
+          "box_xyxy": [
+            522,
+            1,
+            768,
+            253
+          ],
+          "detection_score": 0.9516654014587402,
+          "top3": [
+            {
+              "breed": "Orlov-Trotter",
+              "score": 0.9065064787864685
+            },
+            {
+              "breed": "Appaloosa",
+              "score": 0.020379183813929558
+            },
+            {
+              "breed": "Percheron",
+              "score": 0.017378393560647964
+            }
+          ],
+          "breed": "Orlov-Trotter"
+        },
+        {
+          "box_xyxy": [
+            23,
+            6,
+            249,
+            255
+          ],
+          "detection_score": 0.9247788786888123,
+          "top3": [
+            {
+              "breed": "Akhal-Teke",
+              "score": 0.9756761789321899
+            },
+            {
+              "breed": "Percheron",
+              "score": 0.007185294758528471
+            },
+            {
+              "breed": "Orlov-Trotter",
+              "score": 0.0041955760680139065
+            }
+          ],
+          "breed": "Akhal-Teke"
+        },
+        {
+          "box_xyxy": [
+            1283,
+            12,
+            1536,
+            251
+          ],
+          "detection_score": 0.9245947003364563,
+          "top3": [
+            {
+              "breed": "Arabian",
+              "score": 0.3669411838054657
+            },
+            {
+              "breed": "Friesian",
+              "score": 0.2924453020095825
+            },
+            {
+              "breed": "Akhal-Teke",
+              "score": 0.10561840981245041
+            }
+          ],
+          "breed": "Arabian"
+        },
+        {
+          "box_xyxy": [
+            823,
+            1,
+            980,
+            231
+          ],
+          "detection_score": 0.9239060878753662,
+          "top3": [
+            {
+              "breed": "Friesian",
+              "score": 0.5456932187080383
+            },
+            {
+              "breed": "Vladimir-Heavy-Draft",
+              "score": 0.2901615798473358
+            },
+            {
+              "breed": "Appaloosa",
+              "score": 0.042203404009342194
+            }
+          ],
+          "breed": "Friesian"
+        },
+        {
+          "box_xyxy": [
+            258,
+            0,
+            513,
+            220
+          ],
+          "detection_score": 0.9232696294784546,
+          "top3": [
+            {
+              "breed": "Appaloosa",
+              "score": 0.9181703329086304
+            },
+            {
+              "breed": "Vladimir-Heavy-Draft",
+              "score": 0.033059533685445786
+            },
+            {
+              "breed": "Arabian",
+              "score": 0.014602878130972385
+            }
+          ],
+          "breed": "Appaloosa"
+        },
+        {
+          "box_xyxy": [
+            1029,
+            34,
+            1265,
+            208
+          ],
+          "detection_score": 0.9097092151641846,
+          "top3": [
+            {
+              "breed": "Percheron",
+              "score": 0.9489372372627258
+            },
+            {
+              "breed": "Friesian",
+              "score": 0.025966620072722435
+            },
+            {
+              "breed": "Vladimir-Heavy-Draft",
+              "score": 0.011342202313244343
+            }
+          ],
+          "breed": "Percheron"
+        },
+        {
+          "box_xyxy": [
+            1547,
+            17,
+            1671,
+            121
+          ],
+          "detection_score": 0.8885513544082642,
+          "top3": [
+            {
+              "breed": "Friesian",
+              "score": 0.9009742140769958
+            },
+            {
+              "breed": "Percheron",
+              "score": 0.03943952918052673
+            },
+            {
+              "breed": "Orlov-Trotter",
+              "score": 0.02192659303545952
+            }
+          ],
+          "breed": "Friesian"
+        }
+      ]
+    }
+  ]
+}

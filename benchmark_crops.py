@@ -8,7 +8,7 @@ import numpy as np
 import torch
 
 from detect_and_classify import (
-    CLASSIFIER,
+    LEGACY_CLASSIFIER,
     DETECTOR,
     ROOT,
     BreedClassifier,
@@ -27,7 +27,7 @@ def main():
         parser.error("runs and threads must be positive")
     torch.set_num_threads(args.threads)
     image = read_image(ROOT / "data/images/combined_7_horses.png")
-    model = load_model(CLASSIFIER, "cpu")
+    model = load_model(LEGACY_CLASSIFIER, "cpu")
     batch = BreedClassifier(model, "cpu")
     horses = analyze(image, load_model(DETECTOR, "cpu"), batch)
     if not horses:

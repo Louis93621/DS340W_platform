@@ -1156,6 +1156,21 @@ class HUBDatasetStats():
 
 
 # Classification dataloaders -------------------------------------------------------------------------------------------
+def breed_training_transforms(imgsz):
+    """Keep at least 87% of the center square at 224 px, with seeded Torch RNG."""
+    from utils.augmentations import IMAGENET_MEAN, IMAGENET_STD, CenterCrop, ToTensor
+
+    transforms = torchvision.transforms
+    return transforms.Compose([
+        CenterCrop(imgsz + imgsz // 14),
+        ToTensor(),  # OpenCV BGR to RGB in [0, 1]
+        transforms.RandomCrop(imgsz),
+        transforms.RandomHorizontalFlip(),
+        transforms.ColorJitter(brightness=0.1, contrast=0.1, saturation=0.08),
+        transforms.Normalize(IMAGENET_MEAN, IMAGENET_STD),
+    ])
+
+
 class ClassificationDataset(torchvision.datasets.ImageFolder):
     """
     YOLOv5 Classification Dataset.
@@ -1165,10 +1180,14 @@ class ClassificationDataset(torchvision.datasets.ImageFolder):
         album_transform: Albumentations transforms, used if installed
     """
 
-    def __init__(self, root, augment, imgsz, cache=False):
+    def __init__(self, root, augment, imgsz, cache=False, breed_augment=False):
         super().__init__(root=root)
-        self.torch_transforms = classify_transforms(imgsz)
-        self.album_transforms = classify_albumentations(augment, imgsz) if augment else None
+        if augment and breed_augment:
+            self.torch_transforms = breed_training_transforms(imgsz)
+            self.album_transforms = None
+        else:
+            self.torch_transforms = classify_transforms(imgsz)
+            self.album_transforms = classify_albumentations(augment, imgsz) if augment else None
         self.cache_ram = cache is True or cache == 'ram'
         self.cache_disk = cache == 'disk'
         self.samples = [list(x) + [Path(x[0]).with_suffix('.npy'), None] for x in self.samples]  # file, index, npy, im
@@ -1197,10 +1216,12 @@ def create_classification_dataloader(path,
                                      cache=False,
                                      rank=-1,
                                      workers=8,
-                                     shuffle=True):
+                                     shuffle=True,
+                                     breed_augment=False):
     # Returns Dataloader object to be used with YOLOv5 Classifier
     with torch_distributed_zero_first(rank):  # init dataset *.cache only once if DDP
-        dataset = ClassificationDataset(root=path, imgsz=imgsz, augment=augment, cache=cache)
+        dataset = ClassificationDataset(root=path, imgsz=imgsz, augment=augment, cache=cache,
+                                        breed_augment=breed_augment)
     batch_size = min(batch_size, len(dataset))
     nd = torch.cuda.device_count()
     nw = min([os.cpu_count() // max(nd, 1), batch_size if batch_size > 1 else 0, workers])

@@ -1,0 +1,7 @@
+# Inference only. No training, plotting or export packages.
+numpy==1.26.4
+opencv-python-headless==4.11.0.86
+onnxruntime==1.23.2
+Pillow==11.3.0
+fastapi==0.120.4
+uvicorn==0.38.0

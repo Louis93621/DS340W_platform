@@ -1,6 +1,7 @@
 """Detect COCO horses and classify their crops in memory. No temporary crop directory."""
 
 import argparse
+import hashlib
 import json
 import time
 from pathlib import Path
@@ -13,23 +14,22 @@ from models.experimental import attempt_load
 from utils.augmentations import classify_transforms, letterbox
 from utils.general import non_max_suppression, scale_boxes
 
+from equine import BREEDS
+
 ROOT = Path(__file__).resolve().parent
-BREEDS = (
-    "Akhal-Teke",
-    "Appaloosa",
-    "Arabian",
-    "Friesian",
-    "Orlov-Trotter",
-    "Percheron",
-    "Vladimir-Heavy-Draft",
-)
 DETECTOR = ROOT / "yolov9-c-converted.pt"
-CLASSIFIER = ROOT / "runs/train-cls/exp/weights/best.pt"
+LEGACY_CLASSIFIER = ROOT / "runs/train-cls/exp/weights/best.pt"
+CLASSIFIER = ROOT / "weights/horse-breeds-v2.pt"
+CLASSIFIER_SHA256 = "92d1c5b36ab19818ad9a1ac6171c9c0890fdb3c0340b7a1b30237bac4586c05c"
 
 
 def load_model(path, device):
     if not path.is_file():
         raise FileNotFoundError(f"Missing local checkpoint: {path}")
+    if path.resolve() == CLASSIFIER.resolve():
+        with path.open("rb") as data:
+            if hashlib.file_digest(data, "sha256").hexdigest() != CLASSIFIER_SHA256:
+                raise ValueError("Unexpected bytes in the bundled breed classifier")
     return attempt_load(str(path), device=device, fuse=False)
 
 
@@ -51,21 +51,28 @@ class BreedClassifier:
         self.batch_size = batch_size
 
     @torch.inference_mode()
-    def predict(self, crops):
+    def _forward(self, crops, raw):
         """Accept BGR crops. The training transform handles RGB conversion."""
         batches = []
         for start in range(0, len(crops), self.batch_size):
             batch = torch.stack(
                 [self.transform(c) for c in crops[start : start + self.batch_size]]
             )
-            probabilities = self.model(batch.to(self.device)).softmax(dim=1)
-            if (
-                probabilities.shape != (len(batch), len(BREEDS))
-                or not probabilities.isfinite().all()
-            ):
+            logits = self.model(batch.to(self.device))
+            if logits.shape != (len(batch), len(BREEDS)) or not logits.isfinite().all():
                 raise ValueError("Invalid breed model output")
-            batches.append(probabilities.cpu().numpy())
-        return np.concatenate(batches) if batches else np.empty((0, len(BREEDS)))
+            batches.append((logits if raw else logits.softmax(dim=1)).cpu().numpy())
+        return (
+            np.concatenate(batches)
+            if batches
+            else np.empty((0, len(BREEDS)), dtype=np.float32)
+        )
+
+    def logits(self, crops):
+        return self._forward(crops, raw=True)
+
+    def predict(self, crops):
+        return self._forward(crops, raw=False)
 
 
 @torch.inference_mode()
@@ -143,6 +150,7 @@ def main():
     p.add_argument("--classifier", type=Path, default=CLASSIFIER)
     p.add_argument("--device", default="cpu", help="cpu or cuda:0")
     p.add_argument("--size", type=int, default=640)
+    p.add_argument("--threads", type=int, default=2, help="CPU inference threads")
     p.add_argument("--batch-size", type=int, default=16)
     p.add_argument("--confidence", type=float, default=0.25)
     p.add_argument("--iou", type=float, default=0.45)
@@ -153,6 +161,11 @@ def main():
         help="Withhold breed below this softmax score",
     )
     args = p.parse_args()
+    if args.threads < 1:
+        p.error("threads must be positive")
+    if args.device == "cpu":
+        torch.set_num_threads(args.threads)
+        cv2.setNumThreads(1)
 
     sources = (
         [args.source]
