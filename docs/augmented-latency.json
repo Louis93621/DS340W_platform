@@ -1,0 +1,163 @@
+{
+  "scope": "decoded BGR image to ranked detections",
+  "model": {
+    "detector": "yolov9-c-converted.pt",
+    "classifier": "horse-breeds-v2.pt",
+    "detector_sha256": "39b6b490b1e4034b4fefdcdac81380155e0a30ba6c938a9751e2c351f81a517f",
+    "classifier_sha256": "92d1c5b36ab19818ad9a1ac6171c9c0890fdb3c0340b7a1b30237bac4586c05c",
+    "size": 640,
+    "split_sha256": "3e79cc91d0204bf6c67d520730859d0ff6b5fa330ab66cbc49e75a28158e1d0a"
+  },
+  "settings": {
+    "confidence": 0.25,
+    "iou": 0.45,
+    "abstain": 0.0
+  },
+  "score_atol": 0.0001,
+  "warmup_pairs_per_photo": 3,
+  "measured_pairs_per_photo": 12,
+  "first_engine": "pytorch on even measured pairs, counting from zero",
+  "threads": 2,
+  "opencv_threads": 1,
+  "system": "Linux",
+  "architecture": "x86_64",
+  "python": "3.12.14",
+  "torch": "2.6.0+cpu",
+  "onnxruntime": "1.23.2",
+  "opencv": "4.11.0",
+  "numpy": "1.26.4",
+  "photos": [
+    {
+      "image": "test_horse1.png",
+      "sha256": "fe953f185882978ceaf92571a8fa734b237e92a32fff70db6a6bd295124ab629",
+      "width": 256,
+      "height": 256,
+      "horses": 1,
+      "max_score_delta": 5.960464477539063e-08,
+      "pytorch": {
+        "p50_ms": 1566.78,
+        "p95_ms": 1658.12,
+        "samples_ms": [
+          1289.8468,
+          1588.1351,
+          1079.7037,
+          1631.4513,
+          1590.7674,
+          1462.3792,
+          1545.4261,
+          1615.2627,
+          1359.1779,
+          1509.5364,
+          1598.71,
+          1690.7222
+        ]
+      },
+      "onnxruntime": {
+        "p50_ms": 997.82,
+        "p95_ms": 1127.24,
+        "samples_ms": [
+          874.5413,
+          991.2596,
+          908.7704,
+          870.1208,
+          1059.2869,
+          1121.0298,
+          1007.9945,
+          1002.9662,
+          1072.7683,
+          963.2034,
+          1134.8205,
+          992.6736
+        ]
+      }
+    },
+    {
+      "image": "horses.jpg",
+      "sha256": "c8f0a677a1356569e2ce71d2fa88c1030c0ae57ecf5e14170e02d9a86a20dcb4",
+      "width": 773,
+      "height": 512,
+      "horses": 5,
+      "max_score_delta": 8.046627044677734e-07,
+      "pytorch": {
+        "p50_ms": 1099.81,
+        "p95_ms": 1265.34,
+        "samples_ms": [
+          1228.6439,
+          927.3717,
+          1141.905,
+          892.7553,
+          1102.4032,
+          1005.693,
+          846.4014,
+          1112.7563,
+          1097.2254,
+          964.2336,
+          1310.1883,
+          1128.2405
+        ]
+      },
+      "onnxruntime": {
+        "p50_ms": 727.05,
+        "p95_ms": 844.23,
+        "samples_ms": [
+          768.0012,
+          726.6079,
+          648.4828,
+          767.4254,
+          616.3135,
+          792.319,
+          840.9272,
+          707.7756,
+          727.492,
+          677.3947,
+          682.5178,
+          848.2744
+        ]
+      }
+    },
+    {
+      "image": "combined_7_horses.png",
+      "sha256": "edef7788cdddcc585838ca6fa8a9949231565c355b9bcb52ad8e43a534648db0",
+      "width": 1696,
+      "height": 256,
+      "horses": 7,
+      "max_score_delta": 3.8743019104003906e-07,
+      "pytorch": {
+        "p50_ms": 361.83,
+        "p95_ms": 412.26,
+        "samples_ms": [
+          384.003,
+          263.5292,
+          338.5332,
+          365.4914,
+          325.6062,
+          445.3537,
+          385.1902,
+          358.1657,
+          308.61,
+          371.7953,
+          375.0157,
+          316.0672
+        ]
+      },
+      "onnxruntime": {
+        "p50_ms": 236.71,
+        "p95_ms": 322.07,
+        "samples_ms": [
+          289.0484,
+          228.0455,
+          274.6427,
+          244.9848,
+          362.4343,
+          242.8995,
+          223.0805,
+          221.0115,
+          194.7104,
+          230.519,
+          263.2124,
+          224.0176
+        ]
+      }
+    }
+  ]
+}

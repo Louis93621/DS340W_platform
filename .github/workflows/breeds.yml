@@ -1,0 +1,114 @@
+name: Horse breed pipeline
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  cpu:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      OMP_NUM_THREADS: '2'
+      OPENBLAS_NUM_THREADS: '1'
+      MKL_NUM_THREADS: '2'
+      YOLOv5_AUTOINSTALL: 'false'
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: |
+            requirements-breeds.txt
+            requirements-server.txt
+            requirements-studio.txt
+      - name: Install the CPU training and export environment
+        run: |
+          python -m pip install torch==2.6.0 torchvision==0.21.0 --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install -r requirements-studio.txt
+          python -m pip check
+      - name: Reconstruct and audit the grouped dataset
+        run: |
+          python tools/horsebreed_prepare.py prepare --output artifacts/horse-clean
+          python tools/horsebreed_prepare.py audit --dataset artifacts/horse-clean --strict
+      - name: Verify the split, models, service and study
+        run: python -m pytest -q tests
+      - name: Verify validation predictions and build a portable release
+        run: |
+          python evaluate_breeds.py --data artifacts/horse-clean --weights weights/horse-breeds-v2.pt --output artifacts/validation.json
+          python - <<'PY'
+          import json
+          r = json.load(open("artifacts/validation.json"))
+          if (r["correct"], r["n"]) != (119, 132):
+              raise SystemExit("Unexpected validation result")
+          PY
+          python scripts/build_studio.py
+          python export_breeds.py --output artifacts/onnx
+      - name: Start the isolated runtime
+        run: |
+          docker compose up -d --build --wait --wait-timeout 90
+          docker compose exec -T atlas python - <<'PY'
+          import os
+          from importlib.util import find_spec
+          if os.geteuid() == 0 or any(find_spec(name) for name in ("torch", "onnx", "torchvision")):
+              raise SystemExit("The runtime must be unprivileged and free of training tools")
+          PY
+      - name: Exercise the inspector, real upload and model comparison
+        run: |
+          npm install --prefix "$RUNNER_TEMP/atlas" --no-save --ignore-scripts playwright-core@1.56.1
+          export NODE_PATH="$RUNNER_TEMP/atlas/node_modules"
+          export CHROME_PATH
+          CHROME_PATH="$(command -v google-chrome)"
+          node scripts/check_studio.cjs
+      - name: Inspect a failed container
+        if: failure()
+        run: docker compose logs --tail=80
+      - name: Stop the container
+        if: always()
+        run: docker compose down
+      - name: Package the offline photo study
+        uses: actions/upload-artifact@v4
+        with:
+          name: equine-atlas
+          path: artifacts/studio/
+          if-no-files-found: error
+      - name: Package the local inference service
+        uses: actions/upload-artifact@v4
+        with:
+          name: equine-atlas-runtime
+          include-hidden-files: true
+          if-no-files-found: error
+          path: |
+            .dockerignore
+            compose.yaml
+            Dockerfile
+            LICENSE.md
+            requirements-server.txt
+            serve_breeds.py
+            equine/__init__.py
+            equine/onnx_engine.py
+            equine/service.py
+            docs/service.md
+            docs/runtime.md
+            artifacts/onnx/
+            artifacts/studio/
+      - name: Refit the ten-epoch model
+        if: github.event_name == 'workflow_dispatch'
+        run: |
+          python classify/train.py --model yolov5s-cls.pt --data artifacts/horse-clean --breed-source data/raw_images \
+            --breed-augment --epochs 10 --img 224 --batch-size 16 --device cpu --workers 0 \
+            --seed 0 --optimizer AdamW --lr0 0.0005 --project artifacts --name augmented
+          python evaluate_breeds.py --data artifacts/horse-clean --weights artifacts/augmented/weights/best.pt --output artifacts/refit-validation.json
+      - uses: actions/upload-artifact@v4
+        if: github.event_name == 'workflow_dispatch'
+        with:
+          name: refit-classifier
+          path: |
+            artifacts/augmented/weights/best.pt
+            artifacts/augmented/results.csv
+            artifacts/refit-validation.json
