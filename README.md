@@ -2,13 +2,13 @@
 
 Inspect a photograph one horse at a time. YOLOv9 finds horse regions, a seven-class YOLOv5 classifier ranks each crop, and a local reviewer shows the detection score and three most likely breeds. The default [ten-epoch model](weights/horse-breeds-v2.pt) is included.
 
-![Five detected horses, original photo, three breed scores and adjustable review cutoff](docs/inspector.png)
+![Breed inspector in sample mode: a plate of five numbered horses with figure 1 framed, Orlov-Trotter at 50.1% accepted against the 50% crop review cutoff, and figure 5 marked for review](docs/inspector.png)
 
 [Model study](#what-the-evaluation-measures) · [Training](docs/finetuning.md) · [CPU deployment](docs/runtime.md) · [Photo API](docs/service.md) · [ONNX verification](docs/onnx.md) · [Latency](docs/latency.md)
 
 ## Try the inspector
 
-For a quick tour, download **equine-atlas** from a successful [workflow run](https://github.com/Louis93621/DS340W_platform/actions/workflows/breeds.yml), extract it and open `index.html`. The offline study includes three examples and 72 held-out photos. It contains no model. To run on your own photos, extract **equine-atlas-runtime** instead and run `docker compose up -d --build --wait` in that folder. See the [bundle instructions](docs/runtime.md).
+For a quick tour, download **equine-atlas** from a successful [workflow run](https://github.com/Louis93621/equine-atlas/actions/workflows/breeds.yml), extract it and open `index.html`. The offline study includes three examples and 72 held-out photos. It contains no model. To run on your own photos, extract **equine-atlas-runtime** instead and run `docker compose up -d --build --wait` in that folder. See the [bundle instructions](docs/runtime.md).
 
 From a checkout, you can build the offline study with Python 3.12 and no dependencies.
 
@@ -56,7 +56,7 @@ The exporter verifies source hashes, checks both graphs and compares detections 
 
 The first three accuracy columns and macro F1 use whole labeled images with the classifier's standard center crop. The last column checks the breed of the **highest detector score** region against the single image label. Three photos had multiple candidates. There are no annotated boxes or per-horse labels, so this comparison cannot establish detector precision or recall.
 
-![Ten-epoch confusion matrix, risk controls and incorrect predictions](docs/study.png)
+![Model study in the dark theme: four headline results, the ten-epoch confusion matrix, the whole-image review cutoff at 82.9% and the six incorrect test photos with their scores](docs/study.png)
 
 - The ten-epoch run corrected nine of the baseline's errors and introduced one. It still missed two of five Vladimir-Heavy-Draft photos. A single test image moves overall accuracy by 1.39 percentage points.
 - With the new checkpoint, six predictions changed after detection. Three became correct and three became incorrect. Inspect [the paired examples](docs/crop-audit.md).
@@ -99,6 +99,8 @@ python benchmark_pipeline.py --release artifacts/onnx --threads 2 --runs 12
 ```
 
 On a shared two-thread CPU run with the ten-epoch model, ONNX Runtime reduced median processing time by **33.9% to 36.3%** across three photos. For the five-horse photo the median fell from 1,099.81 to 727.05 ms. Each photo had 12 timed pairs.
+
+To refresh the two screenshots in this README, serve a built study on loopback and run `node scripts/capture_studio.cjs` with `playwright-core@1.56.1` installed and `CHROME_PATH` set; the comment at the top of the script lists the commands.
 
 The [workflow](.github/workflows/breeds.yml) audits the dataset, checks validation predictions, exports both models, starts a non-root CPU container and exercises the browser UI against a real upload. The [timing protocol](docs/latency.md) includes detection and classification. It excludes model loading, image decoding, HTTP and rendering.
 

@@ -14,18 +14,20 @@ function displayStudy(version) {
   let filter = 'all';
   let selectedCell;
   const features = [
-    ['Whole-image top 1', pct(summary.top1)], ['Whole-image top 3', pct(summary.top3)],
-    ['Macro F1', summary.macro_f1.toFixed(3)], ['Top crop matches', crops.pipeline_correct + ' / ' + crops.n],
+    ['Whole-image top 1', pct(summary.top1), 'The image label is the first choice'],
+    ['Whole-image top 3', pct(summary.top3), 'The image label is among the top three'],
+    ['Macro F1', summary.macro_f1.toFixed(3), 'F1 averaged over the seven breeds'],
+    ['Top crop matches', crops.pipeline_correct + ' / ' + crops.n, 'The horse crop with the highest detection score agrees with the image label'],
   ];
-  for (const [label, value] of features) {
+  for (const [label, value, note] of features) {
     const metric = node('div');
-    metric.append(label, node('b', value));
+    metric.append(node('span', label, 'metric-label'), node('b', value), node('span', note, 'metric-note'));
     el('metrics').append(metric);
   }
   el('fit').textContent = 'Temperature ' + calibration.temperature.toFixed(3) +
     ' and the original cutoff were fitted on ' + calibration.validation.n +
     ' validation photos. Explore coverage on the held-out whole images below.';
-  el('cropNote').textContent = 'The highest-scoring horse crop changed ' + crops.changed +
+  el('cropNote').textContent = 'The horse crop with the highest detection score changed ' + crops.changed +
     ' predictions, correcting ' + crops.corrected + ' and introducing ' + crops.regressed + ' new errors' +
     '. In ' + crops.ambiguous + ' photos the detector found multiple candidates for a single image label.';
 
@@ -35,6 +37,7 @@ function displayStudy(version) {
     el('original').src = 'photos/' + row.image;
     el('original').alt = 'Test photo labeled ' + row.expected;
     el('crop').hidden = !crop.box_xyxy;
+    el('cropKey').hidden = !crop.box_xyxy;
     if (crop.box_xyxy) bounds(el('crop'), crop.box_xyxy, crop.width, crop.height);
     facts(el('facts'), [
       ['Image label', row.expected],
@@ -47,6 +50,16 @@ function displayStudy(version) {
       ['Detector score', crop.detection_score == null ? '—' : pct(crop.detection_score)],
     ]);
     el('detail').showModal();
+  }
+  function empty() {
+    const notes = {
+      all: 'This run holds no test photos.',
+      mistakes: 'No incorrect whole-image predictions in this run.',
+      changed: 'The crop with the highest detection score changed no predictions in this run.',
+      review: 'No photo falls below the ' + pct(policy.valueAsNumber) + ' whole-image cutoff. All are accepted.',
+      cell: 'No photos in this cell.',
+    };
+    return node('p', notes[filter], 'empty');
   }
   function list() {
     const choices = {
@@ -72,15 +85,27 @@ function displayStudy(version) {
       image.alt = '';
       image.loading = 'lazy';
       image.src = 'photos/' + row.image;
-      item.append(image, node('b', row.expected), node('span',
-        row.correct ? 'Correct · ' + pct(row.confidence) : '→ ' + row.predicted, row.correct ? 'mono' : 'error'));
+      const result = row.correct
+        ? node('span', 'Correct', 'outcome right')
+        : node('span', 'Wrong: ' + row.predicted, 'outcome wrong');
+      item.append(image, node('b', row.expected), result, node('span', pct(row.confidence) + ' calibrated', 'score'));
       gallery.append(item);
     }
-    if (!matching.length) gallery.append(node('p', 'No matches at this cutoff.'));
+    if (!matching.length) gallery.append(empty());
   }
 
-  const headings = el('matrix').createTHead().insertRow();
-  headings.append(node('th', '↓ / →'));
+  const corner = el('matrix').createTHead();
+  const axis = corner.insertRow();
+  axis.className = 'axis';
+  const down = node('th', 'Label ↓', 'down');
+  down.rowSpan = 2;
+  down.scope = 'col';
+  axis.append(down);
+  const across = node('th', 'Predicted →');
+  across.colSpan = classes.length;
+  across.scope = 'colgroup';
+  axis.append(across);
+  const headings = corner.insertRow();
   classes.forEach((name, i) => {
     const header = node('th', short[i]);
     header.scope = 'col';
@@ -97,6 +122,7 @@ function displayStudy(version) {
     row.append(label);
     values.forEach((count, j) => {
       const cell = row.insertCell();
+      cell.className = i === j ? 'diagonal' : count ? 'confused' : 'zero';
       if (!count) {
         cell.textContent = '0';
         return;
@@ -106,7 +132,7 @@ function displayStudy(version) {
         filter = 'cell';
         selectedCell = [classes[i], classes[j], select];
         list();
-        el('recordCount').scrollIntoView({block: 'center'});
+        el('recordCount').scrollIntoView({block: 'center', behavior: stillness.matches ? 'auto' : 'smooth'});
         el('recordCount').tabIndex = -1;
         el('recordCount').focus({preventScroll: true});
       });
@@ -117,24 +143,42 @@ function displayStudy(version) {
     });
   });
 
-  function updateRisk() {
+  function updateRisk(speak) {
     const value = policy.valueAsNumber;
     const kept = records.filter(row => row.confidence >= value);
     const errors = kept.filter(row => !row.correct).length;
-    policy.style.setProperty('--value', pct(value));
-    el('limit').value = (value * 100).toFixed(2) + '%';
-    el('risk').textContent = kept.length + ' accepted · ' + errors + ' incorrect · ' +
-      (records.length - kept.length) + ' for review';
+    const deferred = records.length - kept.length;
+    policy.style.setProperty('--value', value * 100 + '%');
+    policy.setAttribute('aria-valuetext', pct(value));
+    el('limit').value = pct(value);
+    const risk = el('risk');
+    risk.replaceChildren();
+    for (const [count, label, cls] of [[kept.length, 'accepted', 'ok'], [errors, 'incorrect', 'bad'], [deferred, 'for review', 'held']]) {
+      const figure = node('span', null, cls);
+      figure.append(node('b', String(count)), ' ' + label);
+      risk.append(figure);
+    }
     el('rate').textContent = 'Coverage ' + pct(kept.length / records.length) +
       ' · Error rate ' + (kept.length ? pct(errors / kept.length) : '—');
     if (filter === 'review') list();
+    if (speak) {
+      announce('Whole-image review cutoff ' + pct(value) + ': ' + kept.length + ' accepted, ' + errors +
+        ' incorrect, ' + deferred + ' for review.');
+    }
   }
   el('resetPolicy').onclick = () => {
     policy.value = calibration.threshold;
-    updateRisk();
+    updateRisk(true);
   };
-  policy.oninput = updateRisk;
-  el('resetPolicy').click();
+  policy.oninput = () => updateRisk(true);
+  policy.value = calibration.threshold;
+  updateRisk(false);
   list();
 }
 displayStudy('latest');
+
+// On the narrowest screens the matrix keeps 44 px cells and scrolls; say so only when it does.
+new ResizeObserver(() => {
+  const box = el('matrixScroll');
+  el('matrixHint').hidden = box.scrollWidth <= box.clientWidth + 1;
+}).observe(el('matrixScroll'));
