@@ -1,88 +1,125 @@
 <!doctype html>
-<html lang="en" data-theme="light">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="description" content="Inspect horse detections and seven breed scores. Compare image and crop predictions, calibration and errors on 72 held-out photos.">
   <meta name="referrer" content="no-referrer">
   <meta name="robots" content="noindex,nofollow">
+  <meta name="color-scheme" content="light dark">
   <title>Equine Atlas · Horse breed recognition</title>
   <link rel="icon" href="mark.svg" type="image/svg+xml">
+  <script src="theme.js"></script>
   <link rel="stylesheet" href="atlas.css">
+  <noscript><style>#theme, .plates, .notices, .split { display: none }</style></noscript>
   <script defer src="study-data.js"></script>
   <script defer src="inspector.js"></script>
   <script defer src="study.js"></script>
 </head>
-<body>
+<body class="opening">
   <a class="skip" href="#main">Skip to workspace</a>
-  <header>
-    <div class="wrap header">
-      <a class="logo" href="#inspector"><img src="mark.svg" width="41" height="43" alt="">Equine Atlas</a>
-      <nav aria-label="Workspace">
-        <a id="inspectLink" href="#inspector" aria-current="page">Inspector</a>
-        <a id="studyLink" href="#study">Model study</a>
-      </nav>
-      <div class="tools">
-        <span id="service">Sample mode</span>
-        <button type="button" id="theme" aria-label="Dark mode" aria-pressed="false" title="Switch color theme">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 14A9 9 0 0 1 10 3.2 9 9 0 1 0 20.8 14Z"/></svg>
-          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5M17.5 17.5 19 19M19 5l-1.5 1.5m-11 11L5 19"/></svg>
-        </button>
-      </div>
-    </div>
-  </header>
-  <main id="main" class="wrap">
-    <noscript>Enable JavaScript to inspect detections and compare predictions.</noscript>
-    <section id="inspector" aria-labelledby="inspectorTitle">
-      <div class="intro">
-        <h1 id="inspectorTitle">Breed inspector</h1>
-        <div class="actions">
-          <button id="save" class="action" type="button">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>
-            Export JSON
+  <header class="masthead">
+    <div class="wrap">
+      <div class="title-row">
+        <a class="logo" href="#inspector">
+          <img src="mark.svg" width="44" height="46" alt="">
+          <span class="wordmark">Equine Atlas</span>
+          <span class="subtitle">Horse breed recognition</span>
+        </a>
+        <div class="tools">
+          <span id="service" title="Static copy: three recorded examples, no model">Sample mode</span>
+          <button type="button" id="theme" aria-label="Dark mode" aria-pressed="false" title="Read by lamplight (dark theme)">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 14A9 9 0 0 1 10 3.2 9 9 0 1 0 20.8 14Z"/></svg>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5M17.5 17.5 19 19M19 5l-1.5 1.5m-11 11L5 19"/></svg>
           </button>
-          <button id="open" class="action solid" type="button">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3M7 8l5-5 5 5M4 15v5h16v-5"/></svg>
-            Open photo
-          </button>
-          <input hidden id="file" type="file" accept="image/jpeg,image/png,image/webp" aria-label="Select a photo">
         </div>
       </div>
-      <p id="feedback" role="status"></p>
+      <nav aria-label="Workspace">
+        <a id="inspectLink" href="#inspector" aria-current="page"><span class="folio" aria-hidden="true">I</span>Inspector</a>
+        <a id="studyLink" href="#study"><span class="folio" aria-hidden="true">II</span>Model study</a>
+      </nav>
+    </div>
+  </header>
+  <main id="main" class="wrap" tabindex="-1">
+    <noscript><p class="noscript-note">Enable JavaScript to inspect detections and compare predictions.</p></noscript>
+    <section id="inspector" aria-labelledby="inspectorTitle">
+      <div class="intro">
+        <div class="heading">
+          <p class="kicker" id="modeKicker">Plates · recorded samples</p>
+          <h1 id="inspectorTitle">Breed inspector</h1>
+          <p class="lede" id="lede">This copy holds three plates recorded with the bundled ten-epoch model and no model of its own. Choose a plate, then step through its numbered figures.</p>
+        </div>
+        <div class="plates">
+          <h2 class="kicker" id="platesTitle">Plates in this copy</h2>
+          <div id="samples" role="group" aria-labelledby="platesTitle"></div>
+        </div>
+      </div>
+      <div class="notices">
+        <p id="feedback" role="status"></p>
+        <p id="failure" role="alert"></p>
+      </div>
       <div class="split">
         <div class="viewer">
+          <div class="plate-head">
+            <p class="plate-title"><span id="plateNo">Plate I</span> <span id="plateName">Herd in a mountain pasture</span></p>
+            <div class="plate-tools">
+              <button id="zoom" class="tool" type="button" aria-pressed="false" hidden>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5M10.5 7.5v6m-3-3h6"/></svg>
+                Enlarge
+              </button>
+              <button id="overlays" class="tool" type="button" aria-pressed="true">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m6 0h5v-5"/><rect x="8" y="8" width="8" height="8"/></svg>
+                Boxes
+              </button>
+              <div class="actions">
+                <button id="save" class="action" type="button">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>
+                  Export JSON
+                </button>
+                <button id="open" class="action quiet" type="button">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3M7 8l5-5 5 5M4 15v5h16v-5"/></svg>
+                  <span class="action-text"><span>Open photo</span><small id="openNote">Needs the local service</small></span>
+                </button>
+                <input hidden id="file" type="file" accept="image/jpeg,image/png,image/webp" aria-label="Select a photo">
+              </div>
+            </div>
+          </div>
           <div class="frame" id="frame">
             <div id="stage">
               <img id="photo" alt="Horses in a mountain pasture">
               <div id="boxes" role="group" aria-label="Detected horse regions"></div>
+              <div id="tags" aria-hidden="true"></div>
             </div>
-            <button id="overlays" type="button" aria-pressed="true">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m6 0h5v-5"/><rect x="8" y="8" width="8" height="8"/></svg>
-              Boxes
-            </button>
+            <p class="veil" aria-hidden="true"><span>Analyzing on this computer…</span></p>
           </div>
           <div class="caption">
-            <span id="filename"></span><span id="dims"></span><span id="source"></span>
+            <span class="credit"><span id="plateMark">Pl. I</span><span id="filename"></span></span>
+            <span class="credit"><span id="dims"></span><span id="source"></span></span>
           </div>
-          <div class="gallery">
-            <h2>Sample photos</h2>
-            <div id="samples" role="group" aria-label="Choose a sample"></div>
-          </div>
+          <p class="hint" id="panHint" hidden>Enlarged: scroll, swipe or use the arrow keys inside the plate to pan. Selecting a figure brings it into view.</p>
+          <p class="legend" aria-hidden="true"><span><i class="key-chosen"></i>Selected figure</span><span><i class="key-below"></i>Dashed, marked ↓: below the crop review cutoff</span></p>
         </div>
-        <aside class="findings" aria-label="Selected horse">
-          <div class="line">
+        <section class="findings" aria-labelledby="count">
+          <div class="line count-line">
             <h2 id="count">Detected horses</h2>
-            <span id="which" class="mono" role="status"></span>
+            <span id="which" class="mono"></span>
           </div>
-          <div id="subjects" role="group" aria-label="Select a horse"></div>
+          <p id="tally" class="tally"></p>
+          <div id="subjects" role="group" aria-label="Select a horse. Use the arrow keys to move between horses."></div>
           <div id="selection">
-            <div class="line kicker">Leading breed <span id="verdict"></span></div>
-            <h3 id="leader"></h3>
+            <div class="verdict-line"><span class="kicker"><span id="figNo">Fig. 01</span> · Leading breed</span><span id="verdict"></span></div>
+            <div class="leader-row"><h3 id="leader"></h3><span id="leadScore" class="numeral"></span></div>
+            <dl class="certainty">
+              <dt id="runnerUp">Lead over runner-up</dt><dd id="lead"></dd>
+              <dt id="marginLabel">Margin to the crop cutoff</dt><dd id="margin"></dd>
+            </dl>
             <div class="line sub"><span>Horse detection <strong id="detection"></strong></span><span id="size"></span></div>
             <div id="ranks"></div>
             <div class="threshold">
-              <div class="line"><label for="cutoff">Breed score cutoff</label><output id="percent" for="cutoff">50%</output></div>
-              <input id="cutoff" type="range" min="0" max="100" value="50">
+              <div class="line"><label for="cutoff">Crop review cutoff <span class="scale">raw score</span></label><output id="percent" for="cutoff" aria-live="off">50.0%</output></div>
+              <p class="definition" id="cutoffDef">Applies to the top raw breed score of every detected horse. Below it a horse is marked for review and exported as <code>null</code>. It is separate from the calibrated whole-image cutoff in the Model study.</p>
+              <input id="cutoff" type="range" min="0" max="100" value="50" aria-describedby="cutoffDef policy">
+              <div class="scale-ends" aria-hidden="true"><span>0%</span><span>100%</span></div>
               <p id="policy">Lower scores are flagged for review. Breed scores are uncalibrated and cover only seven breeds.</p>
             </div>
           </div>
@@ -91,60 +128,77 @@
             <summary>Model and image details</summary>
             <dl id="spec"></dl>
           </details>
-        </aside>
+        </section>
       </div>
     </section>
     <section id="study" hidden aria-labelledby="studyTitle">
-      <div class="intro"><h1 id="studyTitle">Model study</h1><span class="kicker">Grouped split / 72 test photos</span></div>
-      <div class="line experiment">
-        <p>Compare each test image with the highest-scoring horse crop.</p>
-        <div class="switch" id="models"><button id="latest" aria-pressed="true">10 epochs</button><button id="baseline" aria-pressed="false">5 epochs</button></div>
+      <div class="intro">
+        <div class="heading">
+          <p class="kicker">Appendix · grouped split · 72 held-out test photos</p>
+          <h1 id="studyTitle">Model study</h1>
+          <p class="lede">Compare each test image with the highest-scoring horse crop.</p>
+        </div>
+        <div class="run">
+          <span class="kicker" id="runLabel">Training run</span>
+          <div class="switch" id="models" role="group" aria-labelledby="runLabel"><button id="latest" type="button" aria-pressed="true">10 epochs</button><button id="baseline" type="button" aria-pressed="false">5 epochs</button></div>
+        </div>
       </div>
+      <h2 class="table-title"><span class="table-no">Table 1</span> Results on the held-out whole photos</h2>
       <div class="metrics" id="metrics"></div>
       <div class="analysis">
-        <section>
-          <h2>Whole-image predictions</h2>
-          <p>Rows show labels. Columns show predictions. Select a count to inspect those photos.</p>
-          <table id="matrix" aria-label="Confusion matrix for the grouped classifier"></table>
+        <section aria-labelledby="matrixTitle">
+          <h2 id="matrixTitle" class="table-title"><span class="table-no">Table 2</span> Whole-image predictions</h2>
+          <p>Rows show the image label, columns the prediction. The hatched diagonal holds correct predictions. Select a count to inspect those photos.</p>
+          <div class="matrix-scroll" id="matrixScroll"><table id="matrix" aria-label="Confusion matrix for the grouped classifier"></table></div>
+          <p class="matrix-hint" id="matrixHint" hidden>Scroll or swipe the table sideways to see all seven columns.</p>
           <div id="key"></div>
         </section>
-        <section class="trade">
-          <h2>Review policy</h2>
+        <section class="trade" aria-labelledby="policyTitle">
+          <h2 id="policyTitle" class="table-title"><span class="table-no">Table 3</span> Review policy</h2>
           <p id="fit"></p>
-          <div class="line"><label for="policyRange">Calibrated score cutoff</label><output id="limit" for="policyRange"></output></div>
-          <input type="range" min="0" max="1" step="any" id="policyRange">
-          <div id="risk" role="status"></div>
+          <div class="line"><label for="policyRange">Whole-image review cutoff <span class="scale">calibrated score</span></label><output id="limit" for="policyRange" aria-live="off"></output></div>
+          <p class="definition" id="policyDef">Applies to the calibrated score of each whole test photo. Below it a photo goes to review. It is separate from the raw crop cutoff in the Inspector.</p>
+          <input type="range" min="0" max="1" step="any" id="policyRange" aria-describedby="policyDef">
+          <div class="scale-ends" aria-hidden="true"><span>0%</span><span>100%</span></div>
+          <div id="risk"></div>
           <div class="line"><span id="rate"></span><button id="resetPolicy" type="button" class="link">Restore validation cutoff</button></div>
           <p id="cropNote"></p>
         </section>
       </div>
       <div class="line records-head">
         <h2 id="recordCount">Test photos</h2>
-        <div class="switch">
-          <button id="all" aria-pressed="true">All</button>
-          <button id="mistakes" aria-pressed="false">Errors</button>
-          <button id="changed" aria-pressed="false">Changed by crop</button>
-          <button id="review" aria-pressed="false">Review</button>
+        <div class="switch" role="group" aria-label="Filter the test photos">
+          <button id="all" type="button" aria-pressed="true">All</button>
+          <button id="mistakes" type="button" aria-pressed="false">Errors</button>
+          <button id="changed" type="button" aria-pressed="false">Changed by crop</button>
+          <button id="review" type="button" aria-pressed="false">Review</button>
         </div>
       </div>
       <div id="records"></div>
-      <p class="caveat">The reference classifier was fitted on 466 images and selected on 132 validation images. The default inspector and the ten-epoch study use the same split-bound model. These images have no verified identities or ground-truth boxes. Results cannot establish breed ancestry or localization accuracy.</p>
+      <p class="caveat"><span class="note-mark">Note.</span> The reference classifier was fitted on 466 images and selected on 132 validation images. The default inspector and the ten-epoch study use the same split-bound model. These images have no verified identities or ground-truth boxes. Results cannot establish breed ancestry or localization accuracy.</p>
     </section>
+    <p id="announce" class="sr-only" aria-live="polite"></p>
   </main>
-  <footer class="wrap">
-    <span>DS340W <i></i> YOLOv9 + YOLOv5-cls</span>
-    <a href="https://github.com/Louis93621/DS340W_platform" target="_blank" rel="noopener">Source on GitHub <svg width="13" height="13" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 13 13 3M4 3h9v9" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></a>
+  <footer class="wrap colophon">
+    <p><span class="kicker">Colophon</span> Detector YOLOv9 · breed classifier YOLOv5-cls, seven breeds. Set in Libre Caslon Display, Newsreader and IBM Plex Mono under the SIL Open Font License.</p>
+    <a href="https://github.com/Louis93621/equine-atlas" target="_blank" rel="noopener">Source on GitHub <svg width="13" height="13" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 13 13 3M4 3h9v9" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></a>
   </footer>
-  <dialog id="help" aria-labelledby="helpTitle">
+  <dialog id="help" aria-labelledby="helpTitle" aria-describedby="helpWhy">
+    <p class="kicker">Sample mode</p>
     <h2 id="helpTitle">Open your own photo</h2>
-    <p>This copy contains three recorded examples. To run inference on your photos, start the local service from the project folder with the studio dependencies installed.</p>
-    <code>python serve_breeds.py</code>
-    <p>Open <strong>http://127.0.0.1:8020/</strong> on that computer. Photos are processed in memory on the local machine.</p>
+    <p id="helpWhy">This copy is a static page with three recorded examples and no model, so your photo needs the local service to be analyzed.</p>
+    <p class="step">In the extracted <strong>equine-atlas-runtime</strong> folder, run:</p>
+    <div class="command"><code id="cmdDocker"><span>docker</span> <span>compose</span> <span>up</span> <span>-d</span> <span>--build</span> <span>--wait</span></code><button type="button" class="copy" data-copy="cmdDocker" aria-label="Copy the Docker command">Copy</button></div>
+    <p class="step">Or from a source checkout with the studio dependencies installed:</p>
+    <div class="command"><code id="cmdPython"><span>python</span> <span>serve_breeds.py</span></code><button type="button" class="copy" data-copy="cmdPython" aria-label="Copy the Python command">Copy</button></div>
+    <p>Then open <strong>http://127.0.0.1:8020/</strong> on that computer. Photos are processed in memory on the local machine.</p>
+    <p id="copied" class="sr-only" role="status"></p>
     <form method="dialog"><button class="action solid">Close</button></form>
   </dialog>
   <dialog id="detail" aria-labelledby="detailTitle">
-    <div class="line"><h2 id="detailTitle">Photo</h2><form method="dialog"><button class="action">Close</button></form></div>
+    <div class="line dialog-head"><div><p class="kicker">Test photo</p><h2 id="detailTitle">Photo</h2></div><form method="dialog"><button class="action">Close</button></form></div>
     <div class="compare"><div class="imagebox"><img id="original" alt="Held-out photo"><div id="crop"></div></div></div>
+    <p class="crop-note" id="cropKey">Brass frame: the crop with the highest detection score.</p>
     <dl id="facts"></dl>
   </dialog>
 </body>

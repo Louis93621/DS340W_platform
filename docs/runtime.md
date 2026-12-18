@@ -37,4 +37,4 @@ The image copies only the inference code, the exported release and the offline s
 
 The three example photos use recorded predictions, even if you load a different model for uploads. The model study uses the same 72 labeled whole photos for the two reference runs. It contains no private uploads. Exported JSON includes the filename, model identifiers, boxes and scores. Handle exported results as private data.
 
-The source project is [DS340W_platform](https://github.com/Louis93621/DS340W_platform). It builds on YOLOv9 and YOLOv5. Refer to the included license and verify original photo and checkpoint permissions before redistribution or commercial use.
+The source is on [GitHub](https://github.com/Louis93621/equine-atlas). The project builds on YOLOv9 and YOLOv5. Refer to the included license and verify original photo and checkpoint permissions before redistribution or commercial use.
